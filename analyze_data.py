@@ -1027,6 +1027,7 @@ def collect_case_camera_data(output_root, case_id):
 
             class_df = None
             coverage_ratio = np.nan
+            potential_detected = np.nan
 
             if summary_file.exists():
                 df = pd.read_csv(summary_file)
@@ -1048,12 +1049,40 @@ def collect_case_camera_data(output_root, case_id):
                         coverage_df["detection_ratio"], errors="coerce"
                     ).iloc[0]
 
+                    if "total_potential_detected" in coverage_df.columns:
+                        potential_detected = pd.to_numeric(
+                            coverage_df["total_potential_detected"], errors="coerce"
+                        ).iloc[0]
+
             data[liquid][glass_id] = {
                 "class_df": class_df,
-                "coverage_ratio": coverage_ratio
+                "coverage_ratio": coverage_ratio,
+                "potential_detected": potential_detected
             }
 
     return data
+
+def add_stacked_bar_labels(ax, bars, bottoms=None, fmt="{:.0f}", fontsize=11):
+    """
+    Add labels centered inside stacked bar segments.
+    """
+    if bottoms is None:
+        bottoms = np.zeros(len(bars))
+
+    for bar, bottom in zip(bars, bottoms):
+        height = bar.get_height()
+
+        if np.isnan(height) or height <= 0:
+            continue
+
+        ax.annotate(
+            fmt.format(height),
+            xy=(bar.get_x() + bar.get_width() / 2, bottom + height / 2),
+            ha="center",
+            va="center",
+            fontsize=fontsize,
+            color="black"
+        )
 
 def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, output_root):
     """
@@ -1082,12 +1111,12 @@ def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, ou
     glasses_names = [RENAMED_GLASS_NAME.get(k, "Unknown") for k in glasses]
 
     x = np.arange(len(class_order))
-    width = 0.35
 
     # -------------------------
     # First 3 subplots: one glass per subplot
     # -------------------------
     subplot_positions = [(0, 0), (0, 1), (1, 0)]
+    width = 0.35
 
     for glass_id, (r, c) in zip(glasses, subplot_positions):
         ax = axes[r, c]
@@ -1102,32 +1131,72 @@ def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, ou
             for cls in class_order:
                 row = df[df["class_id"] == cls]
                 if row.empty:
-                    correct_values.append(np.nan)
-                    incorrect_values.append(np.nan)
+                    correct_values.append(0)
+                    incorrect_values.append(0)
                 else:
-                    correct_values.append(row["correct"].iloc[0])
-                    incorrect_values.append(row["incorrect"].iloc[0])
+                    correct_values.append(float(row["correct"].iloc[0]))
+                    incorrect_values.append(float(row["incorrect"].iloc[0]))
         else:
-            correct_values = [np.nan] * len(class_order)
-            incorrect_values = [np.nan] * len(class_order)
+            correct_values = [0] * len(class_order)
+            incorrect_values = [0] * len(class_order)
+
+        potential_total = entry.get("potential_detected", np.nan)
+
+        if np.isnan(potential_total):
+            potential_per_class = np.nan
+            remaining_values = [np.nan] * len(class_order)
+        else:
+            potential_per_class = potential_total / len(class_order)
+            remaining_values = []
+
+            for correct, incorrect in zip(correct_values, incorrect_values):
+                remaining = potential_per_class - correct - incorrect
+                remaining_values.append(max(0, remaining))
 
         bars_correct = ax.bar(
-            x - width / 2,
+            x,
             correct_values,
             width,
-            label="Correct"
+            label="Correct",
+            color="green"
         )
+
         bars_incorrect = ax.bar(
-            x + width / 2,
+            x,
             incorrect_values,
             width,
-            label="Incorrect"
+            bottom=correct_values,
+            label="Incorrect",
+            color="red"
         )
 
-        add_bar_labels(ax, bars_correct, fmt="{:.0f}", fontsize=11)
-        add_bar_labels(ax, bars_incorrect, fmt="{:.0f}", fontsize=11)
+        bars_remaining = ax.bar(
+            x,
+            remaining_values,
+            width,
+            bottom=np.array(correct_values) + np.array(incorrect_values),
+            label="Theoretical remaining",
+            color="blue"
+        )
 
-        all_values = [v for v in correct_values if not np.isnan(v)] + [v for v in incorrect_values if not np.isnan(v)]
+        add_stacked_bar_labels(ax, bars_correct, bottoms=np.zeros(len(correct_values)))
+        add_stacked_bar_labels(ax, bars_incorrect, bottoms=np.array(correct_values))
+        add_stacked_bar_labels(
+            ax,
+            bars_remaining,
+            bottoms=np.array(correct_values) + np.array(incorrect_values)
+        )
+
+        totals = (
+            np.array(correct_values, dtype=float)
+            + np.array(incorrect_values, dtype=float)
+            + np.array(remaining_values, dtype=float)
+        )
+
+        valid_totals = totals[~np.isnan(totals)]
+
+        if len(valid_totals) > 0:
+            ax.set_ylim(0, max(valid_totals) * 1.15)
 
         ax.set_xticks(x)
         ax.set_xticklabels(class_labels, rotation=0)
@@ -1135,11 +1204,7 @@ def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, ou
         ax.set_xlabel("Class", fontsize=10)
         ax.set_ylabel("Count", fontsize=10)
         ax.grid(axis="y", linestyle="--", alpha=0.7)
-        ax.legend()
-
-        if len(all_values) > 0:
-            ymax = max(all_values) + 4
-            ax.set_ylim(0, ymax * 1.2 if ymax > 0 else 1)
+        ax.legend(fontsize=8)
 
     # -------------------------
     # Fourth subplot: detection ratio by glass
