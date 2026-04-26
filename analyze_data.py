@@ -1204,37 +1204,9 @@ def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, ou
         ax.set_xlabel("Class", fontsize=10)
         ax.set_ylabel("Count", fontsize=10)
         ax.grid(axis="y", linestyle="--", alpha=0.7)
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=11)
 
-    # -------------------------
-    # Fourth subplot: detection ratio by glass
-    # -------------------------
-    ax = axes[1, 1]
-
-    ratio_values = []
-    for glass_id in glasses:
-        entry = case_camera_data[liquid].get(glass_id, {})
-        ratio = entry.get("coverage_ratio", np.nan)
-        ratio_values.append(ratio)
-
-    x_ratio = np.arange(len(glasses))
-    bars = ax.bar(x_ratio, ratio_values)
-
-    add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=11)
-
-    ax.set_xticks(x_ratio)
-    ax.set_xticklabels(glasses_names)
-    ax.set_title(f"{RENAMED_LIQUID_NAME[liquid]} - Detection Ratio")
-    ax.set_xlabel("Glass", fontsize=10)
-    ax.set_ylabel("Detected / Potential", fontsize=10)
-    ax.grid(axis="y", linestyle="--", alpha=0.7)
-
-    valid_ratios = [v for v in ratio_values if not np.isnan(v)]
-    if len(valid_ratios) > 0:
-        ymax = max(valid_ratios)
-        ax.set_ylim(0, max(1.1, ymax * 1.2))
-    else:
-        ax.set_ylim(0, 1.1)
+    axes[1, 1].axis("off")
 
     fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - {liquid_titles[liquid]} Camera Summary", fontsize=14)
 
@@ -1246,6 +1218,59 @@ def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, ou
     }
 
     output_path = Path(output_root) / case_id / safe_name[liquid]
+    plt.savefig(output_path, dpi=300)
+    plt.close()
+
+def plot_case_camera_detection_ratio_combined(case_id, case_camera_data, output_root):
+    """
+    Create one combined detection ratio plot:
+        left: hot water
+        right: coffee
+
+    Each subplot contains 3 bars:
+        g1, g2, g3
+    """
+    liquids = ["hw", "cof"]
+    glasses = ["g1", "g2", "g3"]
+    glass_labels = ["Glass 1", "Glass 2", "Glass 3"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5), sharey=True)
+
+    for ax, liquid in zip(axes, liquids):
+        ratio_values = []
+
+        for glass_id in glasses:
+            entry = case_camera_data[liquid].get(glass_id, {})
+            ratio = entry.get("coverage_ratio", np.nan)
+            ratio_values.append(ratio)
+
+        x = np.arange(len(glasses))
+        bars = ax.bar(x, ratio_values)
+
+        add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=11)
+
+        ax.set_xticks(x)
+        ax.set_xticklabels(glass_labels)
+        ax.set_title(f"{RENAMED_LIQUID_NAME[liquid]} Detection Ratio")
+        ax.set_xlabel("Glass", fontsize=10)
+        ax.set_ylabel("Detected / Potential", fontsize=10)
+        ax.grid(axis="y", linestyle="--", alpha=0.7)
+
+        valid_values = [v for v in ratio_values if not np.isnan(v)]
+        if len(valid_values) > 0:
+            ymax = max(valid_values)
+            ax.set_ylim(0, max(1.1, ymax * 1.2))
+        else:
+            ax.set_ylim(0, 1.1)
+
+        ax.axhline(1.0, linestyle="--", linewidth=1, label="Theoretical maximum")
+        ax.legend()
+
+    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - Camera Detection Ratio", fontsize=14)
+
+    plt.tight_layout()
+
+    output_path = Path(output_root) / case_id / "camera_detection_ratio_combined.png"
     plt.savefig(output_path, dpi=300)
     plt.close()
 
@@ -1268,6 +1293,7 @@ def create_case_camera_plots(output_root):
 
         plot_case_camera_correct_incorrect_2x2(case_id, "hw", case_camera_data, output_root)
         plot_case_camera_correct_incorrect_2x2(case_id, "cof", case_camera_data, output_root)
+        plot_case_camera_detection_ratio_combined(case_id, case_camera_data, output_root)
 
 # =========================
 # ANALYSIS FOR ONE GROUP
