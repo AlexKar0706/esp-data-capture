@@ -101,6 +101,9 @@ SAVE_CASE_CAMERA_PLOTS = True
 SAVE_CASE_CAMERA_PLOTS_2X2 = True
 SAVE_BIG_CASE_CAMERA_PLOT = True
 
+GRAPHS_LEGEND_FONT_SIZE = 11
+GRAPHS_LABELS_FONT_SIZE = 14
+GRAPHS_TITLE_FONT_SIZE = 16
 
 # =========================
 # FILE PARSING
@@ -466,7 +469,7 @@ def evaluate_camera(df, t0, num_classes=5):
 # PLOTTING
 # =========================
 
-def add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=8, rotation=0):
+def add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=GRAPHS_LABELS_FONT_SIZE, rotation=0):
     """
     Add numeric labels above bars.
     """
@@ -501,8 +504,8 @@ def plot_camera_accuracy(camera_summary_df, output_dir):
     ax = plt.gca()
     add_bar_labels(ax, bars, fmt="{:.2f}")
 
-    plt.ylabel("Accuracy")
-    plt.xlabel("Class")
+    plt.ylabel("Accuracy", fontsize=GRAPHS_LABELS_FONT_SIZE)
+    plt.xlabel("Class", fontsize=GRAPHS_LABELS_FONT_SIZE)
     plt.title("Camera Classification Accuracy per Class")
     plt.ylim(0, 1.1)
     plt.grid(axis="y", linestyle="--", alpha=0.7)
@@ -532,9 +535,9 @@ def plot_camera_correct_incorrect(camera_summary_df, output_dir):
     add_bar_labels(ax, bars2, fmt="{:.0f}")
 
     plt.xticks(x, df["class_name"])
-    plt.ylabel("Count")
-    plt.xlabel("Class")
-    plt.title("Correct vs Incorrect Camera Predictions per Class")
+    plt.ylabel("Count", fontsize=GRAPHS_LABELS_FONT_SIZE)
+    plt.xlabel("Class", fontsize=GRAPHS_LABELS_FONT_SIZE)
+    plt.title("Correct vs Incorrect Camera Predictions per Class", fontsize=GRAPHS_TITLE_FONT_SIZE)
     plt.legend()
     plt.grid(axis="y", linestyle="--", alpha=0.7)
     plt.tight_layout()
@@ -572,9 +575,9 @@ def plot_camera_stacked(camera_summary_df, output_dir):
             fontsize=8
         )
 
-    plt.ylabel("Count")
-    plt.xlabel("Class")
-    plt.title("Stacked Correct vs Incorrect Camera Predictions")
+    plt.ylabel("Count", fontsize=GRAPHS_LABELS_FONT_SIZE)
+    plt.xlabel("Class", fontsize=GRAPHS_LABELS_FONT_SIZE)
+    plt.title("Stacked Correct vs Incorrect Camera Predictions", fontsize=GRAPHS_TITLE_FONT_SIZE)
     plt.legend()
     plt.grid(axis="y", linestyle="--", alpha=0.7)
     plt.tight_layout()
@@ -612,13 +615,13 @@ def plot_all_sensors_combined(aligned_data, t_grid, output_dir):
         )
         ax.axvline(0, linestyle="--", linewidth=1.5, label="Pouring start")
 
-        ax.set_title(sensor)
-        ax.set_xlabel("Normalized time (ms)", fontsize=12)
+        ax.set_title(sensor, fontsize=GRAPHS_TITLE_FONT_SIZE)
+        ax.set_xlabel("Normalized time (ms)", fontsize=GRAPHS_LABELS_FONT_SIZE)
         ax.grid(True)
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=GRAPHS_LEGEND_FONT_SIZE)
 
-    axes[0].set_ylabel("Distance (mm)", fontsize=12)
-    fig.suptitle("Sensor Comparison (Aligned Measurements)", fontsize=14)
+    axes[0].set_ylabel("Distance (mm)", fontsize=GRAPHS_LABELS_FONT_SIZE)
+    fig.suptitle("Sensor Comparison (Aligned Measurements)", fontsize=GRAPHS_TITLE_FONT_SIZE)
 
     plt.tight_layout()
     plt.savefig(Path(output_dir) / "all_sensors_combined.png", dpi=300)
@@ -667,15 +670,15 @@ def plot_all_sensors_combined_2x2(aligned_data, t_grid, output_dir):
             )
 
         ax.axvline(0, linestyle="--", linewidth=1.5, label="Pouring start")
-        ax.set_title(sensor)
-        ax.set_xlabel("Normalized time (ms)", fontsize=12)
-        ax.set_ylabel("Distance (mm)", fontsize=12)
+        ax.set_title(sensor, fontsize=GRAPHS_TITLE_FONT_SIZE)
+        ax.set_xlabel("Normalized time (ms)", fontsize=GRAPHS_LABELS_FONT_SIZE - 3)
+        ax.set_ylabel("Distance (mm)", fontsize=GRAPHS_LABELS_FONT_SIZE - 2)
         ax.grid(True)
-        ax.legend(fontsize=8)
+        ax.legend(fontsize=GRAPHS_LEGEND_FONT_SIZE)
 
     axes[1, 1].axis("off")
 
-    fig.suptitle("Sensor Comparison (Aligned Measurements)", fontsize=14)
+    fig.suptitle("Sensor Comparison (Aligned Measurements)", fontsize=GRAPHS_TITLE_FONT_SIZE)
     plt.tight_layout()
     plt.savefig(Path(output_dir) / "all_sensors_combined_2x2.png", dpi=300)
     plt.close()
@@ -755,15 +758,15 @@ def plot_case_sensor_summary(case_id, sensor_name, sensor_case_data, output_root
                 label=RENAMED_GLASS_NAME[glass_id]
             )
 
-            add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=11)
+            add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=GRAPHS_LABELS_FONT_SIZE)
             all_values.extend([v for v in values if not np.isnan(v)])
 
         ax.set_xticks(x)
-        ax.set_xticklabels(liquids_names, fontsize=11)
-        ax.set_title(title)
-        ax.set_xlabel("Liquid type", fontsize=12)
+        ax.set_xticklabels(liquids_names, fontsize=GRAPHS_LABELS_FONT_SIZE)
+        ax.set_title(title, fontsize=GRAPHS_TITLE_FONT_SIZE)
+        ax.set_xlabel("Liquid type", fontsize=GRAPHS_LABELS_FONT_SIZE)
         ax.grid(axis="y", linestyle="--", alpha=0.7)
-        ax.legend()
+        ax.legend(fontsize=GRAPHS_LEGEND_FONT_SIZE)
 
         if metric == "correlation_mean":
             ax.set_ylim(0, 1.1)
@@ -774,7 +777,7 @@ def plot_case_sensor_summary(case_id, sensor_name, sensor_case_data, output_root
 
     axes[0].set_ylabel("Value")
 
-    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - {sensor_name}", fontsize=14)
+    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - {sensor_name}", fontsize=GRAPHS_TITLE_FONT_SIZE)
     plt.tight_layout()
 
     safe_name_map = {
@@ -830,16 +833,16 @@ def plot_case_sensor_summary_2x2(case_id, sensor_name, sensor_case_data, output_
                 label=RENAMED_GLASS_NAME[glass_id]
             )
 
-            add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=11)
+            add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=GRAPHS_LABELS_FONT_SIZE)
             all_values.extend([v for v in values if not np.isnan(v)])
 
         ax.set_xticks(x)
-        ax.set_xticklabels(liquids_names, fontsize=11)
-        ax.set_title(title)
-        ax.set_xlabel("Liquid type", fontsize=12)
-        ax.set_ylabel("Value", fontsize=12)
+        ax.set_xticklabels(liquids_names, fontsize=GRAPHS_LABELS_FONT_SIZE)
+        ax.set_title(title, fontsize=GRAPHS_TITLE_FONT_SIZE)
+        ax.set_xlabel("Liquid type", fontsize=GRAPHS_LABELS_FONT_SIZE)
+        ax.set_ylabel("Value", fontsize=GRAPHS_LABELS_FONT_SIZE)
         ax.grid(axis="y", linestyle="--", alpha=0.7)
-        ax.legend()
+        ax.legend(fontsize=GRAPHS_LEGEND_FONT_SIZE)
 
         if metric == "correlation_mean":
             ax.set_ylim(0, 1.1)
@@ -850,7 +853,7 @@ def plot_case_sensor_summary_2x2(case_id, sensor_name, sensor_case_data, output_
 
     axes[1, 1].axis("off")
 
-    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - {sensor_name}", fontsize=14)
+    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - {sensor_name}", fontsize=GRAPHS_TITLE_FONT_SIZE)
     plt.tight_layout()
 
     safe_name_map = {
@@ -941,21 +944,21 @@ def plot_big_case_sensor_summary(case_id, case_data, output_root):
                     label=RENAMED_GLASS_NAME[glass_id]
                 )
 
-                add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=7)
+                add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=GRAPHS_LABELS_FONT_SIZE)
                 all_values.extend([v for v in values if not np.isnan(v)])
 
             ax.set_xticks(x)
-            ax.set_xticklabels(liquids_names)
+            ax.set_xticklabels(liquids_names, fontsize=GRAPHS_LABELS_FONT_SIZE)
             ax.grid(axis="y", linestyle="--", alpha=0.7)
 
             if row_idx == 0:
                 ax.set_title(metric_title)
 
             if col_idx == 0:
-                ax.set_ylabel(sensor_titles[sensor])
+                ax.set_ylabel(sensor_titles[sensor], fontsize=GRAPHS_LABELS_FONT_SIZE)
 
             if row_idx == 2:
-                ax.set_xlabel("Liquid type")
+                ax.set_xlabel("Liquid type", fontsize=GRAPHS_LABELS_FONT_SIZE)
 
             if metric == "correlation_mean":
                 ax.set_ylim(0, 1.1)
@@ -965,9 +968,9 @@ def plot_big_case_sensor_summary(case_id, case_data, output_root):
                     ax.set_ylim(0, ymax * 1.18 if ymax > 0 else 1)
 
             if row_idx == 0 and col_idx == 2:
-                ax.legend()
+                ax.legend(fontsize=GRAPHS_LEGEND_FONT_SIZE)
 
-    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - Combined Sensor Summary", fontsize=16)
+    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - Combined Sensor Summary", fontsize=GRAPHS_TITLE_FONT_SIZE)
     plt.tight_layout()
 
     output_path = Path(output_root) / case_id / "all_sensors_case_summary.png"
@@ -1062,7 +1065,7 @@ def collect_case_camera_data(output_root, case_id):
 
     return data
 
-def add_stacked_bar_labels(ax, bars, bottoms=None, fmt="{:.0f}", fontsize=11):
+def add_stacked_bar_labels(ax, bars, bottoms=None, fmt="{:.0f}", fontsize=GRAPHS_LABELS_FONT_SIZE, min_value=1e-9):
     """
     Add labels centered inside stacked bar segments.
     """
@@ -1072,7 +1075,7 @@ def add_stacked_bar_labels(ax, bars, bottoms=None, fmt="{:.0f}", fontsize=11):
     for bar, bottom in zip(bars, bottoms):
         height = bar.get_height()
 
-        if np.isnan(height) or height <= 0:
+        if np.isnan(height) or height <= min_value:
             continue
 
         ax.annotate(
@@ -1107,8 +1110,6 @@ def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, ou
 
     class_order = [0, 1, 2, 3, 4]
     class_labels = [CLASS_NAMES[c] for c in class_order]
-
-    glasses_names = [RENAMED_GLASS_NAME.get(k, "Unknown") for k in glasses]
 
     x = np.arange(len(class_order))
 
@@ -1184,7 +1185,8 @@ def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, ou
         add_stacked_bar_labels(
             ax,
             bars_remaining,
-            bottoms=np.array(correct_values) + np.array(incorrect_values)
+            bottoms=np.array(correct_values) + np.array(incorrect_values),
+            min_value=0.5
         )
 
         totals = (
@@ -1199,16 +1201,20 @@ def plot_case_camera_correct_incorrect_2x2(case_id, liquid, case_camera_data, ou
             ax.set_ylim(0, max(valid_totals) * 1.15)
 
         ax.set_xticks(x)
-        ax.set_xticklabels(class_labels, rotation=0)
-        ax.set_title(f"{RENAMED_LIQUID_NAME[liquid]} - {RENAMED_GLASS_NAME[glass_id]}")
-        ax.set_xlabel("Class", fontsize=10)
-        ax.set_ylabel("Count", fontsize=10)
+        ax.set_xticklabels(class_labels, rotation=0, fontsize=GRAPHS_LABELS_FONT_SIZE)
+        ax.set_title(f"{RENAMED_LIQUID_NAME[liquid]} - {RENAMED_GLASS_NAME[glass_id]}", fontsize=GRAPHS_TITLE_FONT_SIZE)
+        ax.set_xlabel("Class", fontsize=GRAPHS_LABELS_FONT_SIZE)
+        ax.set_ylabel("Count", fontsize=GRAPHS_LABELS_FONT_SIZE)
         ax.grid(axis="y", linestyle="--", alpha=0.7)
-        ax.legend(fontsize=11)
+        if case_id == "c2" and liquid == "hw" and glass_id == "g3":
+            # Special case for this specific plot to avoid legend overlap the bar value
+            ax.legend(loc="best", fontsize=GRAPHS_LEGEND_FONT_SIZE - 1)
+        else:
+            ax.legend(fontsize=GRAPHS_LEGEND_FONT_SIZE)
 
     axes[1, 1].axis("off")
 
-    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - {liquid_titles[liquid]} Camera Summary", fontsize=14)
+    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - {liquid_titles[liquid]} Camera Summary", fontsize=GRAPHS_TITLE_FONT_SIZE)
 
     plt.tight_layout()
 
@@ -1247,13 +1253,13 @@ def plot_case_camera_detection_ratio_combined(case_id, case_camera_data, output_
         x = np.arange(len(glasses))
         bars = ax.bar(x, ratio_values)
 
-        add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=11)
+        add_bar_labels(ax, bars, fmt="{:.2f}", fontsize=GRAPHS_LABELS_FONT_SIZE)
 
         ax.set_xticks(x)
-        ax.set_xticklabels(glass_labels)
-        ax.set_title(f"{RENAMED_LIQUID_NAME[liquid]} Detection Ratio")
-        ax.set_xlabel("Glass", fontsize=10)
-        ax.set_ylabel("Detected / Potential", fontsize=10)
+        ax.set_xticklabels(glass_labels, fontsize=GRAPHS_LABELS_FONT_SIZE)
+        ax.set_title(f"{RENAMED_LIQUID_NAME[liquid]} Detection Ratio", fontsize=GRAPHS_TITLE_FONT_SIZE)
+        ax.set_xlabel("Glass", fontsize=GRAPHS_LABELS_FONT_SIZE)
+        ax.set_ylabel("Detected / Potential", fontsize=GRAPHS_LABELS_FONT_SIZE)
         ax.grid(axis="y", linestyle="--", alpha=0.7)
 
         valid_values = [v for v in ratio_values if not np.isnan(v)]
@@ -1264,9 +1270,9 @@ def plot_case_camera_detection_ratio_combined(case_id, case_camera_data, output_
             ax.set_ylim(0, 1.1)
 
         ax.axhline(1.0, linestyle="--", linewidth=1, label="Theoretical maximum")
-        ax.legend()
+        ax.legend(fontsize=GRAPHS_LEGEND_FONT_SIZE)
 
-    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - Camera Detection Ratio", fontsize=14)
+    fig.suptitle(f"{RENAMED_CASE_NAME[case_id]} - Camera Detection Ratio", fontsize=GRAPHS_TITLE_FONT_SIZE)
 
     plt.tight_layout()
 
