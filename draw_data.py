@@ -14,6 +14,7 @@ DATA_DIR = Path("esp_data")
 GRAPHS_DIR = Path("graphs")
 
 CSV_COLUMNS = ["Boot Time(ms)", "ToF(mm)", "US(mm)", "IR(mm)", "Cm(id)"]
+ID_CSV_COLUMNS = ["Boot Time(ms)", "ToF(id)", "US(id)", "IR(id)", "Cm(id)", "Cm(score)"]
 
 CM_LABELS = {
     0: "empty",
@@ -39,6 +40,9 @@ LEVEL_WINDOW = 7
 # =========================
 # HELPERS
 # =========================
+
+def is_id_format_file(csv_path: Path) -> bool:
+    return "_id_" in csv_path.stem
 
 def extract_glass_id(csv_path: Path) -> int | None:
     match = re.search(r"_g(\d)_", csv_path.stem)
@@ -82,14 +86,19 @@ def majority_filter(series: pd.Series, window: int = LEVEL_WINDOW) -> pd.Series:
 def load_csv(csv_path: Path) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
 
-    missing = [col for col in CSV_COLUMNS if col not in df.columns]
+    if is_id_format_file(csv_path):
+        required_columns = ID_CSV_COLUMNS
+    else:
+        required_columns = CSV_COLUMNS
+
+    missing = [col for col in required_columns if col not in df.columns]
     if missing:
         raise ValueError(f"{csv_path.name}: missing columns: {missing}")
 
-    for col in CSV_COLUMNS:
+    for col in required_columns:
         df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    df = df.dropna(subset=CSV_COLUMNS).copy()
+    df = df.dropna(subset=required_columns).copy()
     df["Time(s)"] = df["Boot Time(ms)"] / 1000.0
     return df.reset_index(drop=True)
 
@@ -191,6 +200,48 @@ def build_levels_dataframe(df: pd.DataFrame, glass_height_mm: float) -> pd.DataF
 
     return result
 
+def save_id_levels_plot(df: pd.DataFrame, out_path: Path) -> None:
+    """
+    Plot MCU-classified sensor IDs:
+    ToF(id), US(id), IR(id), Cm(id)
+
+    Cm(score) is not plotted here, but it is loaded and available.
+    """
+    valid_ids = sorted(CM_LABELS.keys())
+
+    plot_df = pd.DataFrame()
+    plot_df["Time(s)"] = df["Time(s)"]
+
+    plot_df["ToF level"] = df["ToF(id)"].astype(int).clip(lower=0, upper=4)
+    plot_df["US level"] = df["US(id)"].astype(int).clip(lower=0, upper=4)
+    plot_df["IR level"] = df["IR(id)"].astype(int).clip(lower=0, upper=4)
+
+    # Camera may output 9, meaning invalid / unknown / no result.
+    # Replace 9 with NaN so it does not distort the plot.
+    cm = df["Cm(id)"].astype(int)
+    cm = cm.where(cm.isin(valid_ids))
+    plot_df["Cm level"] = cm
+
+    # Stabilize class outputs
+    for col in ["ToF level", "US level", "IR level"]:
+        plot_df[col] = majority_filter(plot_df[col], window=LEVEL_WINDOW)
+
+    plt.figure(figsize=(12, 6))
+    plt.plot(plot_df["Time(s)"], plot_df["ToF level"], label="ToF(id)")
+    plt.plot(plot_df["Time(s)"], plot_df["US level"], label="US(id)")
+    plt.plot(plot_df["Time(s)"], plot_df["IR level"], label="IR(id)")
+    plt.plot(plot_df["Time(s)"], plot_df["Cm level"], label="Cm(id)", marker="o", linestyle="-")
+
+    plt.xlabel("Time (s)")
+    plt.ylabel("Fill Level")
+    plt.title("MCU Classified Fill Levels over Time")
+    plt.yticks(valid_ids, [CM_LABELS[i] for i in valid_ids])
+    plt.ylim(-0.2, 4.2)
+    plt.grid(True)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(out_path, dpi=150)
+    plt.close()
 
 # =========================
 # PLOT 3: ALL LEVELS
@@ -233,18 +284,23 @@ def process_csv(csv_path: Path) -> None:
     out_dir = GRAPHS_DIR / csv_path.stem
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    sensors_path = out_dir / "sensors.png"
-    camera_path = out_dir / "camera.png"
-    levels_path = out_dir / "levels.png"
+    if is_id_format_file(csv_path):
+        save_id_levels_plot(df, out_dir / "levels.png")
+        print(f"Processed ID-format file: {csv_path}")
+        print(f"  Saved: {out_dir / 'levels.png'}")
+    else:
+        sensors_path = out_dir / "sensors.png"
+        camera_path = out_dir / "camera.png"
+        levels_path = out_dir / "levels.png"
 
-    save_sensor_plot(df, sensors_path)
-    save_camera_plot(df, camera_path)
-    save_levels_plot(df, csv_path, levels_path)
+        save_sensor_plot(df, sensors_path)
+        save_camera_plot(df, camera_path)
+        save_levels_plot(df, csv_path, levels_path)
 
-    print(f"Processed: {csv_path}")
-    print(f"  Saved: {sensors_path}")
-    print(f"  Saved: {camera_path}")
-    print(f"  Saved: {levels_path}")
+        print(f"Processed raw-format file: {csv_path}")
+        print(f"  Saved: {sensors_path}")
+        print(f"  Saved: {camera_path}")
+        print(f"  Saved: {levels_path}")
 
 
 # =========================
